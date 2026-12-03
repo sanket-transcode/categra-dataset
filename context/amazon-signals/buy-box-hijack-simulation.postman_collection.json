@@ -1,0 +1,3913 @@
+{
+	"info": {
+		"name": "Categra — Buy Box / Hijack / Catalog activity simulation",
+		"description": "Dev-only simulation toolkit (404 in production). Run order and expected results: categra-dataset/context/amazon-signals/buy-box-hijack-simulation.md. Set baseUrl, token (JWT of a user of the account) and the subject ids, run a \"Start session\" request, then the scenario requests, then Restore.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"auth": {
+		"type": "bearer",
+		"bearer": [
+			{
+				"key": "token",
+				"value": "{{token}}",
+				"type": "string"
+			}
+		]
+	},
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:3002"
+		},
+		{
+			"key": "token",
+			"value": ""
+		},
+		{
+			"key": "sessionId",
+			"value": ""
+		},
+		{
+			"key": "productId",
+			"value": ""
+		},
+		{
+			"key": "variantId",
+			"value": "null"
+		},
+		{
+			"key": "channelId",
+			"value": ""
+		},
+		{
+			"key": "marketplaceId",
+			"value": ""
+		},
+		{
+			"key": "parentProductId",
+			"value": ""
+		},
+		{
+			"key": "variantId1",
+			"value": ""
+		},
+		{
+			"key": "variantId2",
+			"value": ""
+		},
+		{
+			"key": "variantId3",
+			"value": ""
+		},
+		{
+			"key": "standaloneProductId",
+			"value": ""
+		},
+		{
+			"key": "marketplaceId2",
+			"value": ""
+		},
+		{
+			"key": "L",
+			"value": ""
+		},
+		{
+			"key": "L_80",
+			"value": ""
+		},
+		{
+			"key": "L_85",
+			"value": ""
+		},
+		{
+			"key": "L_8955",
+			"value": ""
+		},
+		{
+			"key": "L_90",
+			"value": ""
+		},
+		{
+			"key": "L_93",
+			"value": ""
+		},
+		{
+			"key": "L_95",
+			"value": ""
+		},
+		{
+			"key": "L_97",
+			"value": ""
+		},
+		{
+			"key": "L_98",
+			"value": ""
+		},
+		{
+			"key": "L_99_5",
+			"value": ""
+		},
+		{
+			"key": "L_102",
+			"value": ""
+		},
+		{
+			"key": "L_105",
+			"value": ""
+		},
+		{
+			"key": "L_110",
+			"value": ""
+		},
+		{
+			"key": "L_120",
+			"value": ""
+		},
+		{
+			"key": "L_OTHER",
+			"value": ""
+		},
+		{
+			"key": "ourPrime",
+			"value": "NONE"
+		},
+		{
+			"key": "ourFulfillment",
+			"value": "MFN"
+		},
+		{
+			"key": "sellerPartnerId",
+			"value": ""
+		},
+		{
+			"key": "otherOwnSellerId",
+			"value": ""
+		},
+		{
+			"key": "retailSellerId",
+			"value": ""
+		},
+		{
+			"key": "backupJson",
+			"value": "{}"
+		}
+	],
+	"item": [
+		{
+			"name": "00 Session",
+			"description": "Start, inspect and read state.",
+			"item": [
+				{
+					"name": "Start session — single SKU",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions"
+							]
+						},
+						"description": "Plan §3.6 step 2. Snapshots the subject and sets {{sessionId}} plus the price variables (L = Categra published price).",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subjects\": [\n    {\n      \"productId\": {{productId}},\n      \"variantId\": {{variantId}},\n      \"channelId\": {{channelId}},\n      \"amazonMarketplaceId\": {{marketplaceId}}\n    }\n  ]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const d = pm.response.json().data;",
+									"if (!d || !d.sessionId) { return; }",
+									"pm.collectionVariables.set('sessionId', d.sessionId);",
+									"const s = d.subjects[0];",
+									"const L = s.categraPublishedPrice ?? s.listingPrice ?? s.landedPrice;",
+									"const r = (v) => Math.round(v * 100) / 100;",
+									"const factors = { L: 1, L_80: 0.8, L_85: 0.85, L_8955: 0.8955, L_90: 0.9, L_93: 0.93, L_95: 0.95, L_97: 0.97, L_98: 0.98, L_99_5: 0.995, L_102: 1.02, L_105: 1.05, L_110: 1.1, L_120: 1.2 };",
+									"if (L) { Object.entries(factors).forEach(([k, f]) => pm.collectionVariables.set(k, r(L * f))); }",
+									"pm.collectionVariables.set('L_OTHER', L ? r(L * 0.93) : '');",
+									"pm.collectionVariables.set('ourPrime', s.primeEligibility || 'NONE');",
+									"pm.collectionVariables.set('ourFulfillment', s.fulfillmentType || 'MFN');",
+									"pm.collectionVariables.set('sellerPartnerId', s.sellerPartnerId);",
+									"pm.collectionVariables.set('otherOwnSellerId', (s.ownSellerIds || []).find((x) => x !== s.sellerPartnerId) || '');",
+									"pm.collectionVariables.set('retailSellerId', (s.retailSellerIds || [])[0] || '');",
+									"pm.collectionVariables.set('backupJson', JSON.stringify(d.backup));",
+									"if (d.warnings && d.warnings.length) { console.warn('Simulation warnings', d.warnings); }",
+									"pm.test('session created', () => pm.expect(d.sessionId).to.be.a('string'));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Start session — full set (SKU + 3 variants + standalone + 2nd marketplace)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions"
+							]
+						},
+						"description": "Needed for CP-01, CA-05, CA-13, WR-03, WR-08. Remove subjects you do not have; every listed subject must be valid.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subjects\": [\n    {\n      \"productId\": {{productId}},\n      \"variantId\": {{variantId}},\n      \"channelId\": {{channelId}},\n      \"amazonMarketplaceId\": {{marketplaceId}}\n    },\n    {\n      \"productId\": {{parentProductId}},\n      \"variantId\": {{variantId1}},\n      \"channelId\": {{channelId}},\n      \"amazonMarketplaceId\": {{marketplaceId}}\n    },\n    {\n      \"productId\": {{parentProductId}},\n      \"variantId\": {{variantId2}},\n      \"channelId\": {{channelId}},\n      \"amazonMarketplaceId\": {{marketplaceId}}\n    },\n    {\n      \"productId\": {{parentProductId}},\n      \"variantId\": {{variantId3}},\n      \"channelId\": {{channelId}},\n      \"amazonMarketplaceId\": {{marketplaceId}}\n    },\n    {\n      \"productId\": {{standaloneProductId}},\n      \"variantId\": null,\n      \"channelId\": {{channelId}},\n      \"amazonMarketplaceId\": {{marketplaceId}}\n    },\n    {\n      \"productId\": {{productId}},\n      \"variantId\": {{variantId}},\n      \"channelId\": {{channelId}},\n      \"amazonMarketplaceId\": {{marketplaceId2}}\n    }\n  ]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const d = pm.response.json().data;",
+									"if (!d || !d.sessionId) { return; }",
+									"pm.collectionVariables.set('sessionId', d.sessionId);",
+									"const s = d.subjects[0];",
+									"const L = s.categraPublishedPrice ?? s.listingPrice ?? s.landedPrice;",
+									"const r = (v) => Math.round(v * 100) / 100;",
+									"const factors = { L: 1, L_80: 0.8, L_85: 0.85, L_8955: 0.8955, L_90: 0.9, L_93: 0.93, L_95: 0.95, L_97: 0.97, L_98: 0.98, L_99_5: 0.995, L_102: 1.02, L_105: 1.05, L_110: 1.1, L_120: 1.2 };",
+									"if (L) { Object.entries(factors).forEach(([k, f]) => pm.collectionVariables.set(k, r(L * f))); }",
+									"pm.collectionVariables.set('L_OTHER', L ? r(L * 0.93) : '');",
+									"pm.collectionVariables.set('ourPrime', s.primeEligibility || 'NONE');",
+									"pm.collectionVariables.set('ourFulfillment', s.fulfillmentType || 'MFN');",
+									"pm.collectionVariables.set('sellerPartnerId', s.sellerPartnerId);",
+									"pm.collectionVariables.set('otherOwnSellerId', (s.ownSellerIds || []).find((x) => x !== s.sellerPartnerId) || '');",
+									"pm.collectionVariables.set('retailSellerId', (s.retailSellerIds || [])[0] || '');",
+									"pm.collectionVariables.set('backupJson', JSON.stringify(d.backup));",
+									"if (d.warnings && d.warnings.length) { console.warn('Simulation warnings', d.warnings); }",
+									"pm.test('session created', () => pm.expect(d.sessionId).to.be.a('string'));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Get session",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}"
+							]
+						},
+						"description": "Subjects, tracked ids, restore time."
+					}
+				},
+				{
+					"name": "State (copy into Current)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/state",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/state"
+							]
+						},
+						"description": "Facts, status (+ dataAsOf), tickets with items, catalog rows and history since session start, replayed deliveries."
+					}
+				}
+			]
+		},
+		{
+			"name": "01 Fact presets",
+			"description": "One request per preset (plan §4.1). Each writes complete fresh facts and runs status + ticket evaluation (source BUY_BOX_REFRESH).",
+			"item": [
+				{
+					"name": "Preset — WINNING",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"description": "Puts the subject into WINNING.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"preset\": \"WINNING\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Preset — AT_RISK_EXPECTED_PRICE",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"description": "Puts the subject into AT_RISK_EXPECTED_PRICE.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"preset\": \"AT_RISK_EXPECTED_PRICE\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Preset — AT_RISK_UNDERCUT",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"description": "Puts the subject into AT_RISK_UNDERCUT.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"preset\": \"AT_RISK_UNDERCUT\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Preset — NOT_WINNING",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"description": "Puts the subject into NOT_WINNING.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"preset\": \"NOT_WINNING\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Preset — NO_FEATURED_OFFER",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"description": "Puts the subject into NO_FEATURED_OFFER.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"preset\": \"NO_FEATURED_OFFER\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Preset — INELIGIBLE_PRICE_TOO_HIGH",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"description": "Puts the subject into INELIGIBLE_PRICE_TOO_HIGH.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"preset\": \"INELIGIBLE_PRICE_TOO_HIGH\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Preset — INELIGIBLE_OFFER_NOT_ELIGIBLE",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"description": "Puts the subject into INELIGIBLE_OFFER_NOT_ELIGIBLE.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"preset\": \"INELIGIBLE_OFFER_NOT_ELIGIBLE\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Preset — INELIGIBLE_NOT_FEATURED_MERCHANT",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"description": "Puts the subject into INELIGIBLE_NOT_FEATURED_MERCHANT.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"preset\": \"INELIGIBLE_NOT_FEATURED_MERCHANT\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Preset — INELIGIBLE_ASIN_NOT_ELIGIBLE",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"description": "Puts the subject into INELIGIBLE_ASIN_NOT_ELIGIBLE.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"preset\": \"INELIGIBLE_ASIN_NOT_ELIGIBLE\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Preset — NO_PRICE",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"description": "Puts the subject into NO_PRICE.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"preset\": \"NO_PRICE\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Preset — NOT_BUYABLE",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"description": "Puts the subject into NOT_BUYABLE.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"preset\": \"NOT_BUYABLE\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Preset — FETCH_PENDING",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"description": "Puts the subject into FETCH_PENDING.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"preset\": \"FETCH_PENDING\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Preset — FETCH_FAILED",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"description": "Puts the subject into FETCH_FAILED.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"preset\": \"FETCH_FAILED\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Preset — DATA_INCOMPLETE",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"description": "Puts the subject into DATA_INCOMPLETE.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"preset\": \"DATA_INCOMPLETE\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Preset — DATA_STALE",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"description": "Puts the subject into DATA_STALE.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"preset\": \"DATA_STALE\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Preset — NOT_PUBLISHED",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"description": "Puts the subject into NOT_PUBLISHED.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"preset\": \"NOT_PUBLISHED\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "02 Buy Box statuses and tickets (§5.1)",
+			"description": "Run top to bottom; each request names the state it starts from.",
+			"item": [
+				{
+					"name": "BB-01 Baseline Winning",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"preset\": \"WINNING\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "BB-02 Winning → At risk (expected price)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"description": "From BB-01.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"preset\": \"AT_RISK_EXPECTED_PRICE\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "BB-03 Winning → At risk (undercut)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"description": "Run BB-01 first.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"preset\": \"AT_RISK_UNDERCUT\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "BB-04 Undercut by a lower Prime tier only",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"preset\": \"WINNING\",\n  \"seller\": {\n    \"primeEligibility\": \"NATIONAL\"\n  },\n  \"market\": {\n    \"offers\": [\n      {\n        \"sellerId\": \"SIMSELLER01\",\n        \"landedPrice\": {{L_90}},\n        \"primeEligibility\": \"NONE\",\n        \"fulfillmentType\": \"{{ourFulfillment}}\"\n      }\n    ]\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "BB-05 Undercut below the 1% threshold",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"preset\": \"WINNING\",\n  \"seller\": {\n    \"primeEligibility\": \"NONE\"\n  },\n  \"market\": {\n    \"offers\": [\n      {\n        \"sellerId\": \"SIMSELLER01\",\n        \"landedPrice\": {{L_99_5}},\n        \"primeEligibility\": \"NONE\",\n        \"fulfillmentType\": \"{{ourFulfillment}}\"\n      }\n    ]\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "BB-06 At risk → Not winning",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"description": "Run BB-02 first.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"preset\": \"NOT_WINNING\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "BB-07 Winning → Not winning directly",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"description": "Run BB-01 first.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"preset\": \"NOT_WINNING\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "BB-08 Any → Ineligible (price too high)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"description": "Run BB-06 first.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"preset\": \"INELIGIBLE_PRICE_TOO_HIGH\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "BB-09 Not winning → At risk",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"description": "Run BB-07 first.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"preset\": \"AT_RISK_UNDERCUT\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "BB-10 Ineligible → Not winning",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"description": "Run BB-08 first.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"preset\": \"NOT_WINNING\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "BB-11a Ineligible OFFER_NOT_ELIGIBLE",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"preset\": \"INELIGIBLE_OFFER_NOT_ELIGIBLE\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "BB-11b … → NOT_FEATURED_MERCHANT (same ticket)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"description": "Right after BB-11a.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"preset\": \"INELIGIBLE_NOT_FEATURED_MERCHANT\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "BB-12/13/14 step 1 — At risk above the published price",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"description": "Our price 1.10 × L, rival 0.97 × 1.10 × L. Run before each of BB-12, BB-13, BB-14.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"preset\": \"AT_RISK_UNDERCUT\",\n  \"basePrice\": {{L_110}},\n  \"recordPriceChange\": false\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "BB-12 step 2 — fixed in Categra",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"description": "Our price back to the Categra published price.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"seller\": {\n    \"listingPrice\": {{L}},\n    \"isFeaturedOffer\": true\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "BB-13 step 2 — changed on Amazon",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"description": "Price ≠ published.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"seller\": {\n    \"listingPrice\": {{L_102}},\n    \"isFeaturedOffer\": true\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "BB-14 step 2 — market change",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"description": "Our price kept, the rival leaves.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"market\": {\n    \"offers\": []\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "BB-15a Data gap — FETCH_PENDING",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"description": "Run BB-07 first (Not winning open).",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"preset\": \"FETCH_PENDING\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "BB-15b Data gap — FETCH_FAILED",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"preset\": \"FETCH_FAILED\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "BB-15c Data gap — DATA_INCOMPLETE",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"preset\": \"DATA_INCOMPLETE\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "BB-15d Data gap — DATA_STALE",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"preset\": \"DATA_STALE\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "BB-16 Data gap, no open ticket",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"description": "Run BB-01 first.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"preset\": \"DATA_STALE\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "BB-17 Listing unpublished (SCOPE_REMOVED)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"description": "With a ticket open.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"status\": {\n    \"isPublished\": false\n  },\n  \"source\": \"SCOPE_REMOVED\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "BB-18 / BB-19 No price",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"description": "BB-18 on a SKU with an open OOS / Missing price ticket, BB-19 on a normal SKU.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"preset\": \"NO_PRICE\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "BB-20 Not buyable",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"description": "With a ticket open.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"preset\": \"NOT_BUYABLE\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "BB-21 Same state twice (send twice)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"description": "Send twice; the second adds nothing.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"preset\": \"NOT_WINNING\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "03 Competition developments (§5.2)",
+			"description": "Run \"DV baseline\" first unless the request says otherwise.",
+			"item": [
+				{
+					"name": "DV baseline — Not winning, S01 featured 0.95L, S02 0.90L",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"preset\": \"NOT_WINNING\",\n  \"market\": {\n    \"offers\": [\n      {\n        \"sellerId\": \"SIMSELLER01\",\n        \"landedPrice\": {{L_95}},\n        \"primeEligibility\": \"{{ourPrime}}\",\n        \"fulfillmentType\": \"{{ourFulfillment}}\",\n        \"isFeaturedOffer\": true\n      },\n      {\n        \"sellerId\": \"SIMSELLER02\",\n        \"landedPrice\": {{L_90}},\n        \"primeEligibility\": \"{{ourPrime}}\",\n        \"fulfillmentType\": \"{{ourFulfillment}}\"\n      }\n    ]\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "DV-01 Featured seller A → B",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"market\": {\n    \"offers\": [\n      {\n        \"sellerId\": \"SIMSELLER01\",\n        \"landedPrice\": {{L_95}},\n        \"primeEligibility\": \"{{ourPrime}}\",\n        \"fulfillmentType\": \"{{ourFulfillment}}\"\n      },\n      {\n        \"sellerId\": \"SIMSELLER02\",\n        \"landedPrice\": {{L_90}},\n        \"primeEligibility\": \"{{ourPrime}}\",\n        \"fulfillmentType\": \"{{ourFulfillment}}\",\n        \"isFeaturedOffer\": true\n      }\n    ]\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "DV-02 setup — protected, Not winning",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"preset\": \"NOT_WINNING\",\n  \"listingProtected\": true\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "DV-02 Unauthorized seller takes the Buy Box",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"description": "After DV-02 setup.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"market\": {\n    \"offers\": [\n      {\n        \"sellerId\": \"SIMSELLER01\",\n        \"landedPrice\": {{L_98}},\n        \"primeEligibility\": \"{{ourPrime}}\",\n        \"fulfillmentType\": \"{{ourFulfillment}}\"\n      },\n      {\n        \"sellerId\": \"SIMSELLER03\",\n        \"landedPrice\": {{L_95}},\n        \"primeEligibility\": \"{{ourPrime}}\",\n        \"fulfillmentType\": \"{{ourFulfillment}}\",\n        \"isFeaturedOffer\": true\n      }\n    ]\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "DV-03 New seller joins",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"market\": {\n    \"offers\": [\n      {\n        \"sellerId\": \"SIMSELLER01\",\n        \"landedPrice\": {{L_95}},\n        \"primeEligibility\": \"{{ourPrime}}\",\n        \"fulfillmentType\": \"{{ourFulfillment}}\",\n        \"isFeaturedOffer\": true\n      },\n      {\n        \"sellerId\": \"SIMSELLER02\",\n        \"landedPrice\": {{L_90}},\n        \"primeEligibility\": \"{{ourPrime}}\",\n        \"fulfillmentType\": \"{{ourFulfillment}}\"\n      },\n      {\n        \"sellerId\": \"SIMSELLER03\",\n        \"landedPrice\": {{L_110}},\n        \"primeEligibility\": \"{{ourPrime}}\",\n        \"fulfillmentType\": \"{{ourFulfillment}}\"\n      }\n    ]\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "DV-04 setup — At risk (undercut)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"preset\": \"AT_RISK_UNDERCUT\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "DV-04 Seller joins above L × 1.01",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"description": "After DV-04 setup.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"market\": {\n    \"offers\": [\n      {\n        \"sellerId\": \"SIMSELLER01\",\n        \"landedPrice\": {{L_97}},\n        \"primeEligibility\": \"{{ourPrime}}\",\n        \"fulfillmentType\": \"{{ourFulfillment}}\"\n      },\n      {\n        \"sellerId\": \"SIMSELLER03\",\n        \"landedPrice\": {{L_102}},\n        \"primeEligibility\": \"{{ourPrime}}\",\n        \"fulfillmentType\": \"{{ourFulfillment}}\"\n      }\n    ]\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "DV-05 Lowest drops ≥ 1%",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"market\": {\n    \"offers\": [\n      {\n        \"sellerId\": \"SIMSELLER01\",\n        \"landedPrice\": {{L_95}},\n        \"primeEligibility\": \"{{ourPrime}}\",\n        \"fulfillmentType\": \"{{ourFulfillment}}\",\n        \"isFeaturedOffer\": true\n      },\n      {\n        \"sellerId\": \"SIMSELLER02\",\n        \"landedPrice\": {{L_85}},\n        \"primeEligibility\": \"{{ourPrime}}\",\n        \"fulfillmentType\": \"{{ourFulfillment}}\"\n      }\n    ]\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "DV-06 Lowest drops 0.5%",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"description": "Run DV baseline first.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"market\": {\n    \"offers\": [\n      {\n        \"sellerId\": \"SIMSELLER01\",\n        \"landedPrice\": {{L_95}},\n        \"primeEligibility\": \"{{ourPrime}}\",\n        \"fulfillmentType\": \"{{ourFulfillment}}\",\n        \"isFeaturedOffer\": true\n      },\n      {\n        \"sellerId\": \"SIMSELLER02\",\n        \"landedPrice\": {{L_8955}},\n        \"primeEligibility\": \"{{ourPrime}}\",\n        \"fulfillmentType\": \"{{ourFulfillment}}\"\n      }\n    ]\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "DV-07a Expected price set (Not winning)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"seller\": {\n    \"foepResultStatus\": \"VALID_FOEP\",\n    \"foepExpectedPrice\": {{L_90}}\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "DV-07b Expected price moves ≥ 1%",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"seller\": {\n    \"foepResultStatus\": \"VALID_FOEP\",\n    \"foepExpectedPrice\": {{L_85}}\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "DV-08 Expected price moves on an undercut At risk",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"description": "Run DV-04 setup first.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"seller\": {\n    \"foepResultStatus\": \"VALID_FOEP\",\n    \"foepExpectedPrice\": {{L_110}}\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "DV-09 Same winner, price moves ≥ 1%",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"market\": {\n    \"offers\": [\n      {\n        \"sellerId\": \"SIMSELLER01\",\n        \"landedPrice\": {{L_93}},\n        \"primeEligibility\": \"{{ourPrime}}\",\n        \"fulfillmentType\": \"{{ourFulfillment}}\",\n        \"isFeaturedOffer\": true\n      },\n      {\n        \"sellerId\": \"SIMSELLER02\",\n        \"landedPrice\": {{L_90}},\n        \"primeEligibility\": \"{{ourPrime}}\",\n        \"fulfillmentType\": \"{{ourFulfillment}}\"\n      }\n    ]\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "DV-10 setup — Ineligible price too high",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"preset\": \"INELIGIBLE_PRICE_TOO_HIGH\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "DV-10 Threshold moves ≥ 1%",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"description": "After DV-10 setup.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"market\": {\n    \"competitivePriceThreshold\": {{L_85}}\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "DV-11 Cheaper competitor joins (ineligible)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"description": "After DV-10 setup.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"market\": {\n    \"offers\": [\n      {\n        \"sellerId\": \"SIMSELLER01\",\n        \"landedPrice\": {{L_85}},\n        \"primeEligibility\": \"{{ourPrime}}\",\n        \"fulfillmentType\": \"{{ourFulfillment}}\",\n        \"isFeaturedOffer\": true\n      },\n      {\n        \"sellerId\": \"SIMSELLER03\",\n        \"landedPrice\": {{L_80}},\n        \"primeEligibility\": \"{{ourPrime}}\",\n        \"fulfillmentType\": \"{{ourFulfillment}}\"\n      }\n    ]\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "DV-13 Our price changes to another value",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"description": "Run DV baseline first. Expected: YOUR_PRICE_CHANGED byCategra=false, no insight.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"seller\": {\n    \"listingPrice\": {{L_105}}\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "DV-12 Our price changes to the Categra price",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"description": "Right after DV-13. Expected: byCategra=true.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"seller\": {\n    \"listingPrice\": {{L}}\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "DV-14 A competitor leaves",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"market\": {\n    \"offers\": [\n      {\n        \"sellerId\": \"SIMSELLER01\",\n        \"landedPrice\": {{L_95}},\n        \"primeEligibility\": \"{{ourPrime}}\",\n        \"fulfillmentType\": \"{{ourFulfillment}}\",\n        \"isFeaturedOffer\": true\n      }\n    ]\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "DV-15 The undercutting seller leaves",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"description": "Run DV-04 setup first.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"market\": {\n    \"offers\": []\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "DV-16 Several moves in one evaluation",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"market\": {\n    \"offers\": [\n      {\n        \"sellerId\": \"SIMSELLER01\",\n        \"landedPrice\": {{L_93}},\n        \"primeEligibility\": \"{{ourPrime}}\",\n        \"fulfillmentType\": \"{{ourFulfillment}}\",\n        \"isFeaturedOffer\": true\n      },\n      {\n        \"sellerId\": \"SIMSELLER02\",\n        \"landedPrice\": {{L_85}},\n        \"primeEligibility\": \"{{ourPrime}}\",\n        \"fulfillmentType\": \"{{ourFulfillment}}\"\n      },\n      {\n        \"sellerId\": \"SIMSELLER03\",\n        \"landedPrice\": {{L_110}},\n        \"primeEligibility\": \"{{ourPrime}}\",\n        \"fulfillmentType\": \"{{ourFulfillment}}\"\n      }\n    ]\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "DV-18a Data held (stale)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"description": "Run DV baseline first.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"preset\": \"DATA_STALE\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "DV-18b Development while held",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"market\": {\n    \"offers\": [\n      {\n        \"sellerId\": \"SIMSELLER03\",\n        \"landedPrice\": {{L_90}},\n        \"primeEligibility\": \"{{ourPrime}}\",\n        \"fulfillmentType\": \"{{ourFulfillment}}\",\n        \"isFeaturedOffer\": true\n      }\n    ],\n    \"ageHours\": 25\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "04 Reasons and competition card (§5.3)",
+			"description": "RS-01, RS-05..RS-11 use the presets in folder 01; open the ticket dialog after each.",
+			"item": [
+				{
+					"name": "RS-02 Not winning ladder order",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"preset\": \"NOT_WINNING\",\n  \"seller\": {\n    \"fulfillmentType\": \"MFN\",\n    \"primeEligibility\": \"NONE\",\n    \"foepResultStatus\": \"VALID_FOEP\",\n    \"foepExpectedPrice\": {{L_93}}\n  },\n  \"market\": {\n    \"offers\": [\n      {\n        \"sellerId\": \"SIMSELLER01\",\n        \"landedPrice\": {{L_95}},\n        \"fulfillmentType\": \"AFN\",\n        \"primeEligibility\": \"NATIONAL\",\n        \"isFeaturedOffer\": true,\n        \"shippingTime\": {\n          \"minHours\": 0,\n          \"maxHours\": 12\n        },\n        \"sellerFeedback\": {\n          \"ratingPct\": 99,\n          \"count\": 5000\n        }\n      }\n    ]\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "RS-03 Rating gap via feedback count",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"preset\": \"NOT_WINNING\",\n  \"market\": {\n    \"offers\": [\n      {\n        \"sellerId\": \"SIMSELLER01\",\n        \"landedPrice\": {{L_95}},\n        \"primeEligibility\": \"{{ourPrime}}\",\n        \"fulfillmentType\": \"{{ourFulfillment}}\",\n        \"isFeaturedOffer\": true,\n        \"sellerFeedback\": {\n          \"ratingPct\": 95,\n          \"count\": 20000\n        }\n      }\n    ]\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "RS-04 Shipping gap below 24h",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"preset\": \"NOT_WINNING\",\n  \"market\": {\n    \"offers\": [\n      {\n        \"sellerId\": \"SIMSELLER01\",\n        \"landedPrice\": {{L_95}},\n        \"primeEligibility\": \"{{ourPrime}}\",\n        \"fulfillmentType\": \"{{ourFulfillment}}\",\n        \"isFeaturedOffer\": true,\n        \"shippingTime\": {\n          \"minHours\": 24,\n          \"maxHours\": 36\n        }\n      }\n    ]\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "CP-01 Ticket with 2+ items (variants)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"description": "Full-set session.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tickets\": \"both\",\n  \"subjects\": [\n    {\n      \"productId\": {{parentProductId}},\n      \"variantId\": {{variantId1}},\n      \"channelId\": {{channelId}},\n      \"amazonMarketplaceId\": {{marketplaceId}}\n    },\n    {\n      \"productId\": {{parentProductId}},\n      \"variantId\": {{variantId2}},\n      \"channelId\": {{channelId}},\n      \"amazonMarketplaceId\": {{marketplaceId}}\n    }\n  ],\n  \"preset\": \"NOT_WINNING\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "CP-02 Card content (6 total / 3 eligible)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"preset\": \"NOT_WINNING\",\n  \"market\": {\n    \"offers\": [\n      {\n        \"sellerId\": \"SIMSELLER01\",\n        \"landedPrice\": {{L_95}},\n        \"primeEligibility\": \"{{ourPrime}}\",\n        \"fulfillmentType\": \"{{ourFulfillment}}\",\n        \"isFeaturedOffer\": true\n      },\n      {\n        \"sellerId\": \"SIMSELLER02\",\n        \"landedPrice\": {{L_98}},\n        \"primeEligibility\": \"{{ourPrime}}\",\n        \"fulfillmentType\": \"{{ourFulfillment}}\"\n      },\n      {\n        \"sellerId\": \"SIMSELLER03\",\n        \"landedPrice\": {{L_105}},\n        \"primeEligibility\": \"{{ourPrime}}\",\n        \"fulfillmentType\": \"{{ourFulfillment}}\",\n        \"isFeaturedMerchant\": false\n      }\n    ],\n    \"hiddenOffers\": 2\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "CP-03 Stale note",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"description": "With the Not winning ticket open.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"market\": {\n    \"ageHours\": 25\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "05 Hijack (§5.7)",
+			"description": "Start with HJ-00 (protection on, clean market).",
+			"item": [
+				{
+					"name": "HJ-00 Protected, clean market",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"hijack\",\n  \"preset\": \"WINNING\",\n  \"listingProtected\": true\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "HJ-01 Unauthorized offer appears",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"hijack\",\n  \"market\": {\n    \"offers\": [\n      {\n        \"sellerId\": \"SIMSELLER01\",\n        \"landedPrice\": {{L_105}},\n        \"primeEligibility\": \"{{ourPrime}}\",\n        \"fulfillmentType\": \"MFN\",\n        \"condition\": \"New\"\n      }\n    ]\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "HJ-02 Other condition counts",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"hijack\",\n  \"market\": {\n    \"offers\": [\n      {\n        \"sellerId\": \"SIMSELLER01\",\n        \"landedPrice\": {{L_105}},\n        \"primeEligibility\": \"{{ourPrime}}\",\n        \"fulfillmentType\": \"{{ourFulfillment}}\"\n      },\n      {\n        \"sellerId\": \"SIMSELLER04\",\n        \"landedPrice\": {{L_80}},\n        \"primeEligibility\": \"{{ourPrime}}\",\n        \"fulfillmentType\": \"{{ourFulfillment}}\",\n        \"condition\": \"Used\"\n      }\n    ]\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "HJ-03 Seller joins",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"description": "After HJ-01.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"hijack\",\n  \"market\": {\n    \"offers\": [\n      {\n        \"sellerId\": \"SIMSELLER01\",\n        \"landedPrice\": {{L_105}},\n        \"primeEligibility\": \"{{ourPrime}}\",\n        \"fulfillmentType\": \"{{ourFulfillment}}\"\n      },\n      {\n        \"sellerId\": \"SIMSELLER02\",\n        \"landedPrice\": {{L_110}},\n        \"primeEligibility\": \"{{ourPrime}}\",\n        \"fulfillmentType\": \"{{ourFulfillment}}\"\n      }\n    ]\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "HJ-04 Seller leaves, one remains",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"hijack\",\n  \"market\": {\n    \"offers\": [\n      {\n        \"sellerId\": \"SIMSELLER02\",\n        \"landedPrice\": {{L_110}},\n        \"primeEligibility\": \"{{ourPrime}}\",\n        \"fulfillmentType\": \"{{ourFulfillment}}\"\n      }\n    ]\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "HJ-05 All gone",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"hijack\",\n  \"market\": {\n    \"offers\": []\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "HJ-06 Own sellers ignored",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"description": "Needs a second Amazon channel in the account ({{otherOwnSellerId}} is set at session start).",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"hijack\",\n  \"market\": {\n    \"offers\": [\n      {\n        \"sellerId\": \"{{otherOwnSellerId}}\",\n        \"landedPrice\": {{L_105}}\n      }\n    ]\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "HJ-07 Amazon retail ignored",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"hijack\",\n  \"market\": {\n    \"offers\": [\n      {\n        \"sellerId\": \"{{retailSellerId}}\",\n        \"landedPrice\": {{L_105}}\n      }\n    ]\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "HJ-08 Hidden offers",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"hijack\",\n  \"market\": {\n    \"offers\": [],\n    \"hiddenOffers\": 2\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "HJ-09 step 1 / HJ-11 Unprotected with an offer",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"hijack\",\n  \"listingProtected\": false,\n  \"market\": {\n    \"offers\": [\n      {\n        \"sellerId\": \"SIMSELLER01\",\n        \"landedPrice\": {{L_105}},\n        \"primeEligibility\": \"{{ourPrime}}\",\n        \"fulfillmentType\": \"{{ourFulfillment}}\"\n      }\n    ]\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "HJ-09 step 2 — real toggle ON",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/products/set-listing-protection",
+							"host": [
+								"{{baseUrl}}/products/set-listing-protection"
+							]
+						},
+						"description": "Real path (source LISTING_PROTECTION). Restore resets the flag.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"productId\": {{productId}},\n  \"channelId\": {{channelId}},\n  \"isListingProtected\": true\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "HJ-09 alt — fact-level toggle ON",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"hijack\",\n  \"listingProtected\": true,\n  \"source\": \"LISTING_PROTECTION\",\n  \"evaluate\": true\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "HJ-10 — real toggle OFF",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/products/set-listing-protection",
+							"host": [
+								"{{baseUrl}}/products/set-listing-protection"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"productId\": {{productId}},\n  \"channelId\": {{channelId}},\n  \"isListingProtected\": false\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "HJ-10 alt — fact-level toggle OFF",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"hijack\",\n  \"listingProtected\": false,\n  \"source\": \"LISTING_PROTECTION\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "HJ-12 Listing unpublished",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"description": "With a hijack ticket open.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"status\": {\n    \"isPublished\": false\n  },\n  \"source\": \"SCOPE_REMOVED\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "HJ-13 Data gap holds the hijack ticket",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"description": "With a hijack ticket open.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"hijack\",\n  \"market\": {\n    \"ageHours\": 25\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "HJ-14 setup — protected, Not winning",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"preset\": \"NOT_WINNING\",\n  \"listingProtected\": true\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "HJ-14 Hijacker wins the Buy Box",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"market\": {\n    \"offers\": [\n      {\n        \"sellerId\": \"SIMSELLER01\",\n        \"landedPrice\": {{L_98}},\n        \"primeEligibility\": \"{{ourPrime}}\",\n        \"fulfillmentType\": \"{{ourFulfillment}}\"\n      },\n      {\n        \"sellerId\": \"SIMSELLER02\",\n        \"landedPrice\": {{L_95}},\n        \"primeEligibility\": \"{{ourPrime}}\",\n        \"fulfillmentType\": \"{{ourFulfillment}}\",\n        \"isFeaturedOffer\": true\n      }\n    ]\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Evaluate hijack only (no refresh)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/evaluate",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/evaluate"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"issueTypes\": [\n    \"UNAUTHORIZED_SELLER\"\n  ],\n  \"source\": \"BUY_BOX_REFRESH\",\n  \"buyBoxStatus\": false\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "06 Notification replay (§5.4)",
+			"description": "Check state at T+30 s and again at T+6 min (the follow-up FOEP refresh calls Amazon for real).",
+			"item": [
+				{
+					"name": "NT setup — Winning",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"preset\": \"WINNING\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "NT-01 Offer change → undercut",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/notification",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/notification"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"type\": \"ANY_OFFER_CHANGED\",\n  \"own\": {\n    \"isFeaturedOffer\": true\n  },\n  \"offers\": [\n    {\n      \"sellerId\": \"SIMSELLER01\",\n      \"landedPrice\": {{L_97}},\n      \"primeEligibility\": \"{{ourPrime}}\",\n      \"fulfillmentType\": \"{{ourFulfillment}}\"\n    }\n  ]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "NT-02 Our price differs from Categra (no ticket)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/notification",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/notification"
+							]
+						},
+						"description": "Run NT setup first.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"type\": \"ANY_OFFER_CHANGED\",\n  \"own\": {\n    \"listingPrice\": {{L_OTHER}},\n    \"isFeaturedOffer\": true\n  },\n  \"offers\": []\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "NT-03 setup — At risk (undercut)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"preset\": \"AT_RISK_UNDERCUT\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "NT-03 Our price differs, At risk open",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/notification",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/notification"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"type\": \"ANY_OFFER_CHANGED\",\n  \"own\": {\n    \"listingPrice\": {{L_105}},\n    \"isFeaturedOffer\": true\n  },\n  \"offers\": [\n    {\n      \"sellerId\": \"SIMSELLER01\",\n      \"landedPrice\": {{L_97}},\n      \"primeEligibility\": \"{{ourPrime}}\",\n      \"fulfillmentType\": \"{{ourFulfillment}}\"\n    }\n  ]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "NT-04a Stale notification (1 day old)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/notification",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/notification"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"type\": \"ANY_OFFER_CHANGED\",\n  \"own\": {\n    \"isFeaturedOffer\": true\n  },\n  \"offers\": [],\n  \"secondsAgo\": 86400\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "NT-04b Duplicate NotificationId (send twice)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/notification",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/notification"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"type\": \"ANY_OFFER_CHANGED\",\n  \"own\": {\n    \"isFeaturedOffer\": true\n  },\n  \"offers\": [],\n  \"notificationId\": \"sim-dup-{{sessionId}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "NT-05 setup — Not winning",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"preset\": \"NOT_WINNING\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "NT-05 PRICING_HEALTH disqualification",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/notification",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/notification"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"type\": \"PRICING_HEALTH\",\n  \"issueType\": \"BuyBoxDisqualification\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "NT-06 Offer change with us featured clears health",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/notification",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/notification"
+							]
+						},
+						"description": "Right after NT-05.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"type\": \"ANY_OFFER_CHANGED\",\n  \"own\": {\n    \"isFeaturedOffer\": true\n  },\n  \"offers\": [\n    {\n      \"sellerId\": \"SIMSELLER01\",\n      \"landedPrice\": {{L_105}},\n      \"primeEligibility\": \"{{ourPrime}}\",\n      \"fulfillmentType\": \"{{ourFulfillment}}\"\n    }\n  ]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "NT-07a Unknown seller",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/notification",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/notification"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"type\": \"ANY_OFFER_CHANGED\",\n  \"sellerId\": \"A1SIMUNKNOWN00\",\n  \"offers\": []\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "NT-07b Unknown marketplace",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/notification",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/notification"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"type\": \"ANY_OFFER_CHANGED\",\n  \"marketplaceId\": \"A0SIMUNKNOWNMP\",\n  \"offers\": []\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "NT-08 setup — protected, Winning",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"hijack\",\n  \"preset\": \"WINNING\",\n  \"listingProtected\": true\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "NT-08 Hijack via notification",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/notification",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/notification"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"type\": \"ANY_OFFER_CHANGED\",\n  \"own\": {\n    \"isFeaturedOffer\": true\n  },\n  \"offers\": [\n    {\n      \"sellerId\": \"SIMSELLER01\",\n      \"landedPrice\": {{L_105}},\n      \"primeEligibility\": \"{{ourPrime}}\",\n      \"fulfillmentType\": \"{{ourFulfillment}}\"\n    }\n  ]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "07 History, win rate, pulse (§5.5, §5.6)",
+			"description": "replaceExistingHistory parks the subject's real history rows until restore.",
+			"item": [
+				{
+					"name": "WR-01/02/04 30-day pattern",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/backdate",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/backdate"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"replaceExistingHistory\": true,\n  \"historySegments\": [\n    {\n      \"status\": \"UNKNOWN\",\n      \"statusReason\": \"DATA_STALE\",\n      \"days\": 5\n    },\n    {\n      \"status\": \"INELIGIBLE\",\n      \"statusReason\": \"PRICE_TOO_HIGH\",\n      \"days\": 2,\n      \"ourLandedPrice\": {{L}},\n      \"featuredLandedPrice\": {{L_90}},\n      \"lowestLandedPrice\": {{L_90}},\n      \"priceRank\": 3,\n      \"eligibleOfferCount\": 3,\n      \"totalOfferCount\": 4\n    },\n    {\n      \"status\": \"INELIGIBLE\",\n      \"statusReason\": \"OFFER_NOT_ELIGIBLE\",\n      \"days\": 2,\n      \"ourLandedPrice\": {{L}},\n      \"featuredLandedPrice\": {{L_95}},\n      \"lowestLandedPrice\": {{L_95}},\n      \"priceRank\": 2,\n      \"eligibleOfferCount\": 3,\n      \"totalOfferCount\": 4\n    },\n    {\n      \"status\": \"NOT_WINNING\",\n      \"statusReason\": \"ANOTHER_OFFER_FEATURED\",\n      \"days\": 6,\n      \"ourLandedPrice\": {{L}},\n      \"featuredLandedPrice\": {{L_95}},\n      \"lowestLandedPrice\": {{L_95}},\n      \"priceRank\": 3,\n      \"eligibleOfferCount\": 4,\n      \"totalOfferCount\": 4\n    },\n    {\n      \"status\": \"AT_RISK\",\n      \"statusReason\": \"COMPETITOR_UNDERCUT\",\n      \"days\": 3,\n      \"ourLandedPrice\": {{L}},\n      \"featuredLandedPrice\": {{L}},\n      \"lowestLandedPrice\": {{L_97}},\n      \"priceRank\": 2,\n      \"eligibleOfferCount\": 3,\n      \"totalOfferCount\": 3\n    },\n    {\n      \"status\": \"WINNING\",\n      \"statusReason\": \"FEATURED_OFFER_HELD\",\n      \"days\": 12,\n      \"ourLandedPrice\": {{L}},\n      \"featuredLandedPrice\": {{L}},\n      \"lowestLandedPrice\": {{L_105}},\n      \"priceRank\": 1,\n      \"eligibleOfferCount\": 2,\n      \"totalOfferCount\": 3\n    }\n  ]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "WR-03 Below 7 days of history (standalone subject)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/backdate",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/backdate"
+							]
+						},
+						"description": "Full-set session.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{standaloneProductId}},\n    \"variantId\": null,\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"replaceExistingHistory\": true,\n  \"historySegments\": [\n    {\n      \"status\": \"WINNING\",\n      \"statusReason\": \"FEATURED_OFFER_HELD\",\n      \"days\": 5,\n      \"ourLandedPrice\": {{L}},\n      \"featuredLandedPrice\": {{L}},\n      \"lowestLandedPrice\": {{L_105}},\n      \"priceRank\": 1\n    }\n  ]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "WR-05/06 Rank 3 → 1, eligible 5 → 2 (variant 1)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/backdate",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/backdate"
+							]
+						},
+						"description": "Full-set session.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{parentProductId}},\n    \"variantId\": {{variantId1}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"replaceExistingHistory\": true,\n  \"historySegments\": [\n    {\n      \"status\": \"NOT_WINNING\",\n      \"statusReason\": \"ANOTHER_OFFER_FEATURED\",\n      \"days\": 8,\n      \"ourLandedPrice\": {{L}},\n      \"featuredLandedPrice\": {{L_95}},\n      \"lowestLandedPrice\": {{L_93}},\n      \"priceRank\": 3,\n      \"eligibleOfferCount\": 5,\n      \"totalOfferCount\": 6\n    },\n    {\n      \"status\": \"WINNING\",\n      \"statusReason\": \"FEATURED_OFFER_HELD\",\n      \"days\": 7,\n      \"ourLandedPrice\": {{L}},\n      \"featuredLandedPrice\": {{L}},\n      \"lowestLandedPrice\": {{L_105}},\n      \"priceRank\": 1,\n      \"eligibleOfferCount\": 2,\n      \"totalOfferCount\": 3\n    }\n  ]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "WR-08 CC pricing pulse — variant 2",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/backdate",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/backdate"
+							]
+						},
+						"description": "Together with WR-05/06 on variant 1 this gives 3 SKUs with 14 days.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{parentProductId}},\n    \"variantId\": {{variantId2}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"replaceExistingHistory\": true,\n  \"historySegments\": [\n    {\n      \"status\": \"NOT_WINNING\",\n      \"statusReason\": \"ANOTHER_OFFER_FEATURED\",\n      \"days\": 7,\n      \"ourLandedPrice\": {{L}},\n      \"featuredLandedPrice\": {{L_95}},\n      \"lowestLandedPrice\": {{L_95}},\n      \"priceRank\": 2,\n      \"eligibleOfferCount\": 3,\n      \"totalOfferCount\": 3\n    },\n    {\n      \"status\": \"WINNING\",\n      \"statusReason\": \"FEATURED_OFFER_HELD\",\n      \"days\": 7,\n      \"ourLandedPrice\": {{L}},\n      \"featuredLandedPrice\": {{L}},\n      \"lowestLandedPrice\": {{L_105}},\n      \"priceRank\": 1,\n      \"eligibleOfferCount\": 2,\n      \"totalOfferCount\": 3\n    }\n  ]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "WR-08 CC pricing pulse — variant 3",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/backdate",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/backdate"
+							]
+						},
+						"description": "Together with WR-05/06 on variant 1 this gives 3 SKUs with 14 days.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{parentProductId}},\n    \"variantId\": {{variantId3}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"replaceExistingHistory\": true,\n  \"historySegments\": [\n    {\n      \"status\": \"NOT_WINNING\",\n      \"statusReason\": \"ANOTHER_OFFER_FEATURED\",\n      \"days\": 7,\n      \"ourLandedPrice\": {{L}},\n      \"featuredLandedPrice\": {{L_95}},\n      \"lowestLandedPrice\": {{L_95}},\n      \"priceRank\": 2,\n      \"eligibleOfferCount\": 3,\n      \"totalOfferCount\": 3\n    },\n    {\n      \"status\": \"WINNING\",\n      \"statusReason\": \"FEATURED_OFFER_HELD\",\n      \"days\": 7,\n      \"ourLandedPrice\": {{L}},\n      \"featuredLandedPrice\": {{L}},\n      \"lowestLandedPrice\": {{L_105}},\n      \"priceRank\": 1,\n      \"eligibleOfferCount\": 2,\n      \"totalOfferCount\": 3\n    }\n  ]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "MH-04 95 days of trend data",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/backdate",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/backdate"
+							]
+						},
+						"description": "Use a session where WR-01 did not run on this subject.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"replaceExistingHistory\": true,\n  \"historySegments\": [\n    {\n      \"status\": \"WINNING\",\n      \"statusReason\": \"FEATURED_OFFER_HELD\",\n      \"days\": 95,\n      \"pointEveryHours\": 48,\n      \"varyPricesPct\": 8,\n      \"ourLandedPrice\": {{L}},\n      \"featuredLandedPrice\": {{L}},\n      \"lowestLandedPrice\": {{L_105}},\n      \"priceRank\": 1,\n      \"eligibleOfferCount\": 3,\n      \"totalOfferCount\": 4\n    }\n  ]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "MH-05 step 1 — rows at 91 and 89 days",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/backdate",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/backdate"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"history\": [\n    {\n      \"daysAgo\": 91,\n      \"status\": \"WINNING\",\n      \"statusReason\": \"FEATURED_OFFER_HELD\",\n      \"ourLandedPrice\": {{L}},\n      \"featuredLandedPrice\": {{L}},\n      \"priceRank\": 1\n    },\n    {\n      \"daysAgo\": 89,\n      \"status\": \"WINNING\",\n      \"statusReason\": \"FEATURED_OFFER_HELD\",\n      \"ourLandedPrice\": {{L}},\n      \"featuredLandedPrice\": {{L}},\n      \"priceRank\": 1\n    }\n  ]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "MH-05 step 2 — run history retention",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/maintenance",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/maintenance"
+							]
+						},
+						"description": "Same as the nightly cron: deletes every history row older than 90 days (all accounts).",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"action\": \"purge-history\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "08 Catalog activity (§5.8–§5.11)",
+			"description": "Backdated rows carry metadata.simulationSessionId and are removed on restore.",
+			"item": [
+				{
+					"name": "IN-01 setup — Winning at the Categra price",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"preset\": \"WINNING\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "IN-01 Price changed outside Categra (no ticket)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"description": "Expected: POINT PRICE_CHANGED_OUTSIDE_CATEGRA.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"seller\": {\n    \"listingPrice\": {{L_OTHER}}\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "IN-02 Changed back to the Categra price",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"description": "Expected: no insight.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"seller\": {\n    \"listingPrice\": {{L}}\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "CA-09 Period presets (insights at 1h, 1d, 6d, 20d, 40d, 200d)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/backdate",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/backdate"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"events\": [\n    {\n      \"eventType\": \"PRICE_CHANGED_OUTSIDE_CATEGRA\",\n      \"phase\": \"POINT\",\n      \"hoursAgo\": 1,\n      \"severity\": \"HIGH\",\n      \"fromValue\": \"{{L}}\",\n      \"toValue\": \"{{L_OTHER}}\",\n      \"metadata\": {\n        \"previousAmazonPrice\": {{L}}\n      }\n    },\n    {\n      \"eventType\": \"PRICE_CHANGED_OUTSIDE_CATEGRA\",\n      \"phase\": \"POINT\",\n      \"daysAgo\": 1,\n      \"severity\": \"HIGH\",\n      \"fromValue\": \"{{L}}\",\n      \"toValue\": \"{{L_OTHER}}\",\n      \"metadata\": {\n        \"previousAmazonPrice\": {{L}}\n      }\n    },\n    {\n      \"eventType\": \"PRICE_CHANGED_OUTSIDE_CATEGRA\",\n      \"phase\": \"POINT\",\n      \"daysAgo\": 6,\n      \"severity\": \"HIGH\",\n      \"fromValue\": \"{{L}}\",\n      \"toValue\": \"{{L_OTHER}}\",\n      \"metadata\": {\n        \"previousAmazonPrice\": {{L}}\n      }\n    },\n    {\n      \"eventType\": \"PRICE_CHANGED_OUTSIDE_CATEGRA\",\n      \"phase\": \"POINT\",\n      \"daysAgo\": 20,\n      \"severity\": \"HIGH\",\n      \"fromValue\": \"{{L}}\",\n      \"toValue\": \"{{L_OTHER}}\",\n      \"metadata\": {\n        \"previousAmazonPrice\": {{L}}\n      }\n    },\n    {\n      \"eventType\": \"PRICE_CHANGED_OUTSIDE_CATEGRA\",\n      \"phase\": \"POINT\",\n      \"daysAgo\": 40,\n      \"severity\": \"HIGH\",\n      \"fromValue\": \"{{L}}\",\n      \"toValue\": \"{{L_OTHER}}\",\n      \"metadata\": {\n        \"previousAmazonPrice\": {{L}}\n      }\n    },\n    {\n      \"eventType\": \"PRICE_CHANGED_OUTSIDE_CATEGRA\",\n      \"phase\": \"POINT\",\n      \"daysAgo\": 200,\n      \"severity\": \"HIGH\",\n      \"fromValue\": \"{{L}}\",\n      \"toValue\": \"{{L_OTHER}}\",\n      \"metadata\": {\n        \"previousAmazonPrice\": {{L}}\n      }\n    }\n  ]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "CA-03/04 Resolved episode with an update",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/backdate",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/backdate"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"events\": [\n    {\n      \"eventType\": \"BUY_BOX_AT_RISK\",\n      \"phase\": \"OPENED\",\n      \"daysAgo\": 2,\n      \"severity\": \"HIGH\",\n      \"reason\": \"COMPETITOR_UNDERCUT\",\n      \"toValue\": \"AT_RISK\"\n    },\n    {\n      \"eventType\": \"BUY_BOX_AT_RISK\",\n      \"phase\": \"CHANGED\",\n      \"daysAgo\": 2,\n      \"hoursAgo\": -3,\n      \"reason\": \"NEW_COMPETITOR\",\n      \"metadata\": {\n        \"developments\": [\n          {\n            \"code\": \"NEW_COMPETITOR\"\n          }\n        ]\n      }\n    },\n    {\n      \"eventType\": \"BUY_BOX_AT_RISK\",\n      \"phase\": \"RESOLVED\",\n      \"daysAgo\": 1,\n      \"hoursAgo\": 16,\n      \"resolutionCause\": \"CATEGRA_ACTION\",\n      \"fromValue\": \"AT_RISK\",\n      \"toValue\": \"WINNING\"\n    }\n  ]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "CA-11 Started yesterday",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/backdate",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/backdate"
+							]
+						},
+						"description": "Then pick the period Today.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"events\": [\n    {\n      \"eventType\": \"BUY_BOX_NOT_WINNING\",\n      \"phase\": \"OPENED\",\n      \"daysAgo\": 1,\n      \"severity\": \"CRITICAL\",\n      \"reason\": \"ANOTHER_OFFER_FEATURED\",\n      \"toValue\": \"NOT_WINNING\"\n    },\n    {\n      \"eventType\": \"BUY_BOX_NOT_WINNING\",\n      \"phase\": \"CHANGED\",\n      \"hoursAgo\": 1,\n      \"reason\": \"NEW_COMPETITOR\",\n      \"metadata\": {\n        \"developments\": [\n          {\n            \"code\": \"NEW_COMPETITOR\"\n          }\n        ]\n      }\n    }\n  ]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "CA-06 / CA-15 Account-level event",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/backdate",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/backdate"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"events\": [\n    {\n      \"eventType\": \"ACCOUNT_HEALTH\",\n      \"phase\": \"OPENED\",\n      \"level\": \"account\",\n      \"hoursAgo\": 3,\n      \"severity\": \"CRITICAL\",\n      \"reason\": \"SIMULATED\"\n    }\n  ]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "CA-05 Cumulative — 3 variants Not winning",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"description": "Full-set session.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tickets\": \"both\",\n  \"subjects\": [\n    {\n      \"productId\": {{parentProductId}},\n      \"variantId\": {{variantId1}},\n      \"channelId\": {{channelId}},\n      \"amazonMarketplaceId\": {{marketplaceId}}\n    },\n    {\n      \"productId\": {{parentProductId}},\n      \"variantId\": {{variantId2}},\n      \"channelId\": {{channelId}},\n      \"amazonMarketplaceId\": {{marketplaceId}}\n    },\n    {\n      \"productId\": {{parentProductId}},\n      \"variantId\": {{variantId3}},\n      \"channelId\": {{channelId}},\n      \"amazonMarketplaceId\": {{marketplaceId}}\n    }\n  ],\n  \"preset\": \"NOT_WINNING\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "CA-05 / BR-05 — 1 of 3 fixed",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"description": "Right after the previous request.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tickets\": \"both\",\n  \"subject\": {\n    \"productId\": {{parentProductId}},\n    \"variantId\": {{variantId1}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"preset\": \"WINNING\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "CA-13 Second marketplace",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
+							]
+						},
+						"description": "Full-set session.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tickets\": \"both\",\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId2}}\n  },\n  \"preset\": \"NOT_WINNING\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "CA-20 Maintain partitions",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/maintenance",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/maintenance"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"action\": \"maintain-partitions\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "09 Evaluate only",
+			"description": "Ticket evaluation with a chosen source and no fact change.",
+			"item": [
+				{
+					"name": "Evaluate Buy Box + hijack (BUY_BOX_REFRESH)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/evaluate",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/evaluate"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"source\": \"BUY_BOX_REFRESH\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Evaluate with SCOPE_REMOVED",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/evaluate",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/evaluate"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"source\": \"SCOPE_REMOVED\",\n  \"buyBoxStatus\": false\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Evaluate with LISTING_PROTECTION",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/evaluate",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/evaluate"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"issueTypes\": [\n    \"UNAUTHORIZED_SELLER\"\n  ],\n  \"source\": \"LISTING_PROTECTION\",\n  \"buyBoxStatus\": false\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "10 Restore (§6)",
+			"description": "Always run at the end of a session.",
+			"item": [
+				{
+					"name": "Restore",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/restore",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/restore"
+							]
+						},
+						"description": "Restores the snapshot once; a second call answers alreadyRestored.",
+						"body": {
+							"mode": "raw",
+							"raw": "{}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Restore from backup (Redis key lost)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/restore",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/restore"
+							]
+						},
+						"description": "{{backupJson}} is set by Start session. Parked history (replaceExistingHistory) is only in Redis.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"backup\": {{backupJson}}\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Restore again (force)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/restore",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/restore"
+							]
+						},
+						"description": "Repeats the restore; deletes rows created in scope since session start again.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"force\": true\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "State after restore (CL-01)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/state",
+							"host": [
+								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/state"
+							]
+						}
+					}
+				}
+			]
+		}
+	]
+}
