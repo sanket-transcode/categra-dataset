@@ -132,8 +132,10 @@ Each preset writes **complete, fresh** facts around a base price L (default: Cat
 |---|---|---|
 | `WINNING` | Our offer at L, featured, eligible, featured merchant; no FOEP; no rival; threshold 1.2 L; published + buyable | WINNING / FEATURED_OFFER_HELD |
 | `AT_RISK_EXPECTED_PRICE` | WINNING + `VALID_FOEP` at 0.95 L | AT_RISK / ABOVE_EXPECTED_PRICE |
-| `AT_RISK_UNDERCUT` | WINNING + rival at 0.97 L, same Prime tier, not featured | AT_RISK / COMPETITOR_UNDERCUT |
+| `AT_RISK_UNDERCUT` | WINNING + rival at 0.97 L, same shipping, not featured | AT_RISK / COMPETITOR_UNDERCUT |
+| `AT_RISK_BETTER_SHIPPING` | WINNING as FBM + FBA·Prime rival at 1.01 L, not featured | AT_RISK / COMPETITOR_BETTER_SHIPPING |
 | `NOT_WINNING` | Not featured; rival featured at 0.95 L | NOT_WINNING / ANOTHER_OFFER_FEATURED |
+| `NOT_WINNING_BETTER_SHIPPING` | Not featured, FBM; FBA·Prime rival featured at 1.01 L | NOT_WINNING / ANOTHER_OFFER_FEATURED (reason `SHIPPING_PROFILE_GAP` first) |
 | `NO_FEATURED_OFFER` | Not featured; rival at 0.95 L not featured; competitive price 0.95 L | NOT_WINNING / NO_FEATURED_OFFER |
 | `INELIGIBLE_PRICE_TOO_HIGH` | Not featured, not eligible; threshold 0.9 L; rival featured at 0.85 L | INELIGIBLE / PRICE_TOO_HIGH |
 | `INELIGIBLE_OFFER_NOT_ELIGIBLE` | Not featured, not eligible; threshold 1.2 L; rival featured | INELIGIBLE / OFFER_NOT_ELIGIBLE |
@@ -236,7 +238,7 @@ Open the ticket dialog after each step.
 | RS-04 | Shipping gap below 24h | `RS-04 …` (36h vs 48h) | No shipping reason. | |
 | RS-05 | Not winning, no featured offer | `Preset — NO_FEATURED_OFFER` | `NO_FEATURED_OFFER` with simulate link to the competitive price. | |
 | RS-06 | At risk expected price | `Preset — AT_RISK_EXPECTED_PRICE` | `ABOVE_EXPECTED_PRICE` "Lower to €FOEP". | |
-| RS-07 | At risk undercut | `Preset — AT_RISK_UNDERCUT` | `COMPETITOR_UNDERCUT` with percent + price = their landed × 1.01, then gaps vs that offer. | |
+| RS-07 | At risk undercut | `Preset — AT_RISK_UNDERCUT` | `COMPETITOR_UNDERCUT` with percent + price = the clear price of the main threat (shipping-adjusted), then gaps vs that offer. | |
 | RS-08 | Ineligible price too high | `Preset — INELIGIBLE_PRICE_TOO_HIGH` | `PRICE_TOO_HIGH` "Lower to €threshold" with simulate link. | |
 | RS-09 | Ineligible + account health | `Preset — INELIGIBLE_OFFER_NOT_ELIGIBLE` on an account with an open Marketplace health ticket (if one exists) | `ACCOUNT_HEALTH` linking that ticket. | |
 | RS-10 | Ineligible, nothing else | `Preset — INELIGIBLE_OFFER_NOT_ELIGIBLE`, no stock/listing tickets | `OFFER_NOT_ELIGIBLE` guidance only. | |
@@ -449,7 +451,6 @@ Real listing toggles can trigger sync work. Run them only on a SKU agreed for th
 |---|---|
 | `STALE_AFTER_MS` | 24h |
 | `POLL_INTERVAL_MS` / `FOEP_MAX_AGE_MS` | 6h |
-| `AT_RISK_UNDERCUT_PCT` | 1% |
 | `PRICE_EPSILON` | 0.01 |
 | `CATALOG_EVENTS.MIN_PRICE_MOVE_PCT` | 1% |
 | `NOTIFICATION_DEBOUNCE_MS` | 5 min |
