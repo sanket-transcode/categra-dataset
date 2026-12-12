@@ -1116,7 +1116,7 @@
 						"description": "Our price 1.10 × L, rival 0.97 × 1.10 × L. Run before each of BB-12, BB-13, BB-14.",
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"preset\": \"AT_RISK_UNDERCUT\",\n  \"basePrice\": {{L_110}},\n  \"recordPriceChange\": false\n}",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"preset\": \"AT_RISK_UNDERCUT\",\n  \"basePrice\": {{L_110}}\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -3406,94 +3406,11 @@
 			]
 		},
 		{
-			"name": "08 Catalog activity (§5.8–§5.11)",
+			"name": "08 Catalog activity (§5.8–§5.10)",
 			"description": "Backdated rows carry metadata.simulationSessionId and are removed on restore.",
 			"item": [
 				{
-					"name": "IN-01 setup — Winning at the Categra price",
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							}
-						],
-						"url": {
-							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
-							"host": [
-								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
-							]
-						},
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"preset\": \"WINNING\"\n}",
-							"options": {
-								"raw": {
-									"language": "json"
-								}
-							}
-						}
-					}
-				},
-				{
-					"name": "IN-01 Price changed outside Categra (no ticket)",
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							}
-						],
-						"url": {
-							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
-							"host": [
-								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
-							]
-						},
-						"description": "Expected: POINT PRICE_CHANGED_OUTSIDE_CATEGRA.",
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"seller\": {\n    \"listingPrice\": {{L_OTHER}}\n  }\n}",
-							"options": {
-								"raw": {
-									"language": "json"
-								}
-							}
-						}
-					}
-				},
-				{
-					"name": "IN-02 Changed back to the Categra price",
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							}
-						],
-						"url": {
-							"raw": "{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts",
-							"host": [
-								"{{baseUrl}}/buy-box-simulation/sessions/{{sessionId}}/facts"
-							]
-						},
-						"description": "Expected: no insight.",
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"tickets\": \"both\",\n  \"seller\": {\n    \"listingPrice\": {{L}}\n  }\n}",
-							"options": {
-								"raw": {
-									"language": "json"
-								}
-							}
-						}
-					}
-				},
-				{
-					"name": "CA-09 Period presets (insights at 1h, 1d, 6d, 20d, 40d, 200d)",
+					"name": "CA-09 Period presets (resolved issues at 1h, 1d, 6d, 20d, 40d, 200d)",
 					"request": {
 						"method": "POST",
 						"header": [
@@ -3510,7 +3427,7 @@
 						},
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"events\": [\n    {\n      \"eventType\": \"PRICE_CHANGED_OUTSIDE_CATEGRA\",\n      \"phase\": \"POINT\",\n      \"hoursAgo\": 1,\n      \"severity\": \"HIGH\",\n      \"fromValue\": \"{{L}}\",\n      \"toValue\": \"{{L_OTHER}}\",\n      \"metadata\": {\n        \"previousAmazonPrice\": {{L}}\n      }\n    },\n    {\n      \"eventType\": \"PRICE_CHANGED_OUTSIDE_CATEGRA\",\n      \"phase\": \"POINT\",\n      \"daysAgo\": 1,\n      \"severity\": \"HIGH\",\n      \"fromValue\": \"{{L}}\",\n      \"toValue\": \"{{L_OTHER}}\",\n      \"metadata\": {\n        \"previousAmazonPrice\": {{L}}\n      }\n    },\n    {\n      \"eventType\": \"PRICE_CHANGED_OUTSIDE_CATEGRA\",\n      \"phase\": \"POINT\",\n      \"daysAgo\": 6,\n      \"severity\": \"HIGH\",\n      \"fromValue\": \"{{L}}\",\n      \"toValue\": \"{{L_OTHER}}\",\n      \"metadata\": {\n        \"previousAmazonPrice\": {{L}}\n      }\n    },\n    {\n      \"eventType\": \"PRICE_CHANGED_OUTSIDE_CATEGRA\",\n      \"phase\": \"POINT\",\n      \"daysAgo\": 20,\n      \"severity\": \"HIGH\",\n      \"fromValue\": \"{{L}}\",\n      \"toValue\": \"{{L_OTHER}}\",\n      \"metadata\": {\n        \"previousAmazonPrice\": {{L}}\n      }\n    },\n    {\n      \"eventType\": \"PRICE_CHANGED_OUTSIDE_CATEGRA\",\n      \"phase\": \"POINT\",\n      \"daysAgo\": 40,\n      \"severity\": \"HIGH\",\n      \"fromValue\": \"{{L}}\",\n      \"toValue\": \"{{L_OTHER}}\",\n      \"metadata\": {\n        \"previousAmazonPrice\": {{L}}\n      }\n    },\n    {\n      \"eventType\": \"PRICE_CHANGED_OUTSIDE_CATEGRA\",\n      \"phase\": \"POINT\",\n      \"daysAgo\": 200,\n      \"severity\": \"HIGH\",\n      \"fromValue\": \"{{L}}\",\n      \"toValue\": \"{{L_OTHER}}\",\n      \"metadata\": {\n        \"previousAmazonPrice\": {{L}}\n      }\n    }\n  ]\n}",
+							"raw": "{\n  \"subject\": {\n    \"productId\": {{productId}},\n    \"variantId\": {{variantId}},\n    \"channelId\": {{channelId}},\n    \"amazonMarketplaceId\": {{marketplaceId}}\n  },\n  \"events\": [\n    {\n      \"eventType\": \"BUY_BOX_NOT_WINNING\",\n      \"phase\": \"OPENED\",\n      \"hoursAgo\": 2,\n      \"ticketKey\": \"SIM-CA-09\",\n      \"severity\": \"HIGH\"\n    },\n    {\n      \"eventType\": \"BUY_BOX_NOT_WINNING\",\n      \"phase\": \"RESOLVED\",\n      \"hoursAgo\": 1,\n      \"ticketKey\": \"SIM-CA-09\",\n      \"severity\": \"HIGH\",\n      \"resolutionCause\": \"MARKET_CHANGE\"\n    },\n    {\n      \"eventType\": \"BUY_BOX_NOT_WINNING\",\n      \"phase\": \"OPENED\",\n      \"daysAgo\": 1,\n      \"hoursAgo\": 1,\n      \"ticketKey\": \"SIM-CA-09\",\n      \"severity\": \"HIGH\"\n    },\n    {\n      \"eventType\": \"BUY_BOX_NOT_WINNING\",\n      \"phase\": \"RESOLVED\",\n      \"daysAgo\": 1,\n      \"ticketKey\": \"SIM-CA-09\",\n      \"severity\": \"HIGH\",\n      \"resolutionCause\": \"MARKET_CHANGE\"\n    },\n    {\n      \"eventType\": \"BUY_BOX_NOT_WINNING\",\n      \"phase\": \"OPENED\",\n      \"daysAgo\": 6,\n      \"hoursAgo\": 1,\n      \"ticketKey\": \"SIM-CA-09\",\n      \"severity\": \"HIGH\"\n    },\n    {\n      \"eventType\": \"BUY_BOX_NOT_WINNING\",\n      \"phase\": \"RESOLVED\",\n      \"daysAgo\": 6,\n      \"ticketKey\": \"SIM-CA-09\",\n      \"severity\": \"HIGH\",\n      \"resolutionCause\": \"MARKET_CHANGE\"\n    },\n    {\n      \"eventType\": \"BUY_BOX_NOT_WINNING\",\n      \"phase\": \"OPENED\",\n      \"daysAgo\": 20,\n      \"hoursAgo\": 1,\n      \"ticketKey\": \"SIM-CA-09\",\n      \"severity\": \"HIGH\"\n    },\n    {\n      \"eventType\": \"BUY_BOX_NOT_WINNING\",\n      \"phase\": \"RESOLVED\",\n      \"daysAgo\": 20,\n      \"ticketKey\": \"SIM-CA-09\",\n      \"severity\": \"HIGH\",\n      \"resolutionCause\": \"MARKET_CHANGE\"\n    },\n    {\n      \"eventType\": \"BUY_BOX_NOT_WINNING\",\n      \"phase\": \"OPENED\",\n      \"daysAgo\": 40,\n      \"hoursAgo\": 1,\n      \"ticketKey\": \"SIM-CA-09\",\n      \"severity\": \"HIGH\"\n    },\n    {\n      \"eventType\": \"BUY_BOX_NOT_WINNING\",\n      \"phase\": \"RESOLVED\",\n      \"daysAgo\": 40,\n      \"ticketKey\": \"SIM-CA-09\",\n      \"severity\": \"HIGH\",\n      \"resolutionCause\": \"MARKET_CHANGE\"\n    },\n    {\n      \"eventType\": \"BUY_BOX_NOT_WINNING\",\n      \"phase\": \"OPENED\",\n      \"daysAgo\": 200,\n      \"hoursAgo\": 1,\n      \"ticketKey\": \"SIM-CA-09\",\n      \"severity\": \"HIGH\"\n    },\n    {\n      \"eventType\": \"BUY_BOX_NOT_WINNING\",\n      \"phase\": \"RESOLVED\",\n      \"daysAgo\": 200,\n      \"ticketKey\": \"SIM-CA-09\",\n      \"severity\": \"HIGH\",\n      \"resolutionCause\": \"MARKET_CHANGE\"\n    }\n  ]\n}",
 							"options": {
 								"raw": {
 									"language": "json"
